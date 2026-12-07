@@ -81,20 +81,6 @@ class OpenAIService {
         // Prefer custom base URL if provided
         if (process.env.OPENAI_BASE_URL) clientOptions.baseURL = process.env.OPENAI_BASE_URL;
 
-        // If running on Node < 18, inject undici fetch when available for better stability
-        const nodeMajor = parseInt(process.versions.node.split('.')[0], 10);
-        if (nodeMajor < 18) {
-            try {
-                const undici = require('undici');
-                if (undici?.fetch) {
-                    clientOptions.fetch = undici.fetch;
-                    console.log('Using undici fetch for OpenAI client (Node < 18).');
-                }
-            } catch (e) {
-                console.warn('undici not installed; consider upgrading to Node 18+ for more reliable fetch.');
-            }
-        }
-
         this.openai = new OpenAI(clientOptions);
 
         this.compressionService = new AudioCompressionService();

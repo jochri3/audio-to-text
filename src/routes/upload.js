@@ -3,7 +3,7 @@ const multer = require('multer');
 const { decodeUploadName } = require('../utils/filenames');
 const path = require('path');
 const fs = require('fs-extra');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('crypto');
 const database = require('../models/database');
 
 const router = express.Router();
@@ -16,7 +16,7 @@ const storage = multer.diskStorage({
         cb(null, uploadDir);
     },
     filename: (req, file, cb) => {
-        const uniqueId = uuidv4();
+        const uniqueId = randomUUID();
         const ext = path.extname(file.originalname);
         const filename = `${uniqueId}${ext}`;
         cb(null, filename);

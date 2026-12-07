@@ -43,7 +43,7 @@ pnpm dev                  # http://localhost:9000 (ou le port affiché, plage 90
 pnpm test
 ```
 
-Prérequis : Node.js 18+ et pnpm. FFmpeg est fourni par les dépendances du projet.
+Prérequis : Node.js 20.17 ou plus récent, et pnpm. FFmpeg est fourni par les dépendances du projet.
 
 ### Pour un nouveau développeur
 

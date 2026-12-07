@@ -1,17 +1,23 @@
+/**
+ * Base des transcriptions : les tests travaillent sur une base en mémoire, jamais sur data/transcriptions.db.
+ */
 const database = require('../../src/models/database');
 
 describe('Database', () => {
-    beforeAll(async () => {
-        await new Promise(resolve => setTimeout(resolve, 250));
+    beforeAll(() => database.ready);
+
+    it('les tests n’ouvrent jamais la vraie base', () => {
+        expect(database.dbPath).toBe(':memory:');
     });
 
-    it('should have all required methods', () => {
-        expect(typeof database.insertTranscription).toBe('function');
-        expect(typeof database.listTranscriptions).toBe('function');
-        expect(typeof database.getTranscriptionById).toBe('function');
-        expect(typeof database.updateTranscription).toBe('function');
+    it('enregistre et relit une transcription', async () => {
+        expect(database.dbPath).toBe(':memory:');                 // garde-fou avant toute écriture
+        const { id } = await database.insertTranscription({
+            filename: 'a.m4a', original_filename: 'Réunion ABC.m4a', file_path: '/tmp/a.m4a', file_size: 10, duration: 5, status: 'pending',
+        });
+        await database.updateTranscription(id, { status: 'completed', transcription: 'Bonjour.' });
+        const t = await database.getTranscriptionById(id);
+        expect(t).toMatchObject({ original_filename: 'Réunion ABC.m4a', status: 'completed', transcription: 'Bonjour.' });
+        expect((await database.listTranscriptions()).map(r => r.id)).toContain(id);
     });
-    
-    // NOTE: Real integration tests would require dependency injection for the DB path
-    // which is out of scope for this quick refactor.
 });

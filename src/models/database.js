@@ -11,11 +11,13 @@ class Database {
     }
 
     initDatabase() {
-        const dbPath = path.join(__dirname, '../../data', 'transcriptions.db');
+        // TRANSCRIPTIONS_DB : autre base (les tests utilisent ':memory:' pour ne jamais toucher la vraie)
+        const dbPath = process.env.TRANSCRIPTIONS_DB || path.join(__dirname, '../../data', 'transcriptions.db');
+        this.dbPath = dbPath;
 
         // Ensure data directory exists
         const fs = require('fs-extra');
-        fs.ensureDirSync(path.dirname(dbPath));
+        if (dbPath !== ':memory:') fs.ensureDirSync(path.dirname(dbPath));
 
         this.db = new sqlite3.Database(dbPath, (err) => {
             if (err) {
