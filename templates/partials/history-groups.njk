@@ -1,0 +1,21 @@
+{#- La liste de l'historique, groupée par période. Attend `groups` (viewModel.groupRows) et `q` (recherche ou rien). -#}
+{%- if groups.length -%}
+    {%- for g in groups %}
+    <section class="hgroup{{ ' filtered-out' if not q and not (g.rows | rejectattr('archived') | length) }}">
+        <div class="grp">{{ g.label }}</div>
+        <div class="list">{% for r in g.rows %}{% include "partials/history-row.njk" %}{% endfor %}</div>
+    </section>
+    {%- endfor -%}
+{%- elif q -%}
+    <div class="pan empty" style="margin-top:16px">
+        <b>Aucun résultat pour « {{ q }} »</b>
+        <p>La recherche porte sur les noms et sur le texte.</p>
+        <button type="button" class="btn2" data-clear-search>Effacer la recherche</button>
+    </div>
+{%- else -%}
+    <div class="pan empty" style="margin-top:16px">
+        <b>Aucune transcription pour l’instant</b>
+        <p>Déposez un premier fichier : il apparaîtra ici.</p>
+        <a class="btn" href="/" style="text-decoration:none;display:inline-block">Transcrire un fichier</a>
+    </div>
+{%- endif -%}

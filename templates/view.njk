@@ -1,0 +1,209 @@
+{% extends "base.njk" %}
+
+{% macro infoAside(short) %}
+<aside class="aside">
+    <section class="pan">
+        <h2>Informations</h2>
+        <div class="kv"><span>Date</span><span>{{ createdLabel }}</span></div>
+        <div class="kv"><span>Durée</span><span>{{ vm.durationLabel or '—' }}</span></div>
+        <div class="kv"><span>Transcrit par</span><span>{% if t.engine == 'api' %}OpenAI · payant{% elif t.engine == 'local' %}Sur ce Mac{% else %}—{% endif %}</span></div>
+        {% if t.language and t.language != 'auto' %}<div class="kv"><span>Langue</span><span>{{ t.language }}</span></div>{% endif %}
+        {% if sizeLabel %}<div class="kv"><span>Fichier envoyé</span><span>{{ sizeLabel }}</span></div>{% endif %}
+        {% if not vm.fileExists %}<p class="hint" style="margin:6px 0 0">La copie audio n’est plus sur ce Mac : Réessayer et Locuteurs ne sont plus possibles.</p>{% endif %}
+        <div style="display:flex;gap:14px;margin-top:6px">
+            <button type="button" class="btn3 danger" data-act="delete" style="padding-left:0">Supprimer…</button>
+            <button type="button" class="btn3" data-act="archive" data-arch-label>{{ 'Désarchiver' if t.archived_at else 'Archiver' }}</button>
+        </div>
+    </section>
+    {% if not short %}
+    <section class="pan" aria-labelledby="aiTitle">
+        <h2 id="aiTitle">Avec l’IA</h2>
+        <div class="ai" data-ai="correct">
+            <div><b>Corriger le texte</b>
+                <small data-idle>{% if t.corrected_transcription %}{% if vm.correction and not vm.correction.complete %}Incomplète{% if vm.correction.parts %} · {{ vm.correction.partsDone }} parties sur {{ vm.correction.parts }}{% endif %}{% else %}Fait{% endif %}{% else %}{{ vm.providerName }} · payant · {{ vm.fmt.correct }}{% endif %}</small>
+                <small data-busy hidden>En cours…</small></div>
+            {% if t.corrected_transcription %}<button type="button" class="btn2" data-show="corrigee" data-idle>Voir</button>{% else %}<button type="button" class="btn2" data-run="correct" data-idle>Corriger</button>{% endif %}
+            <span class="chip tag" data-busy hidden>en cours</span>
+        </div>
+        <div class="ai" data-ai="report">
+            <div><b>Compte rendu</b>
+                <small data-idle>{% if vm.report %}Prêt{% else %}{{ vm.providerName }} · payant · {{ vm.fmt.report }}{% endif %}</small>
+                <small data-busy hidden>Rédaction en cours…</small></div>
+            {% if vm.report %}<button type="button" class="btn2" data-tab-go="cr" data-idle>Voir</button>{% else %}<button type="button" class="btn2" data-run="report" data-idle>Rédiger</button>{% endif %}
+            <span class="chip tag" data-busy hidden>en cours</span>
+        </div>
+        <div class="ai" data-ai="speakers">
+            <div><b>Locuteurs</b>
+                <small data-idle>{% if vm.speakers %}{{ vm.speakers.labels.length }} voix identifiées{% elif not vm.fileExists %}Indisponible : copie audio absente{% else %}OpenAI · payant · {{ vm.fmt.speakers }} · l’audio est envoyé, même transcrit sur ce Mac{% endif %}</small>
+                <small data-busy hidden>Analyse des voix en cours…</small></div>
+            {% if vm.speakers %}<button type="button" class="btn2" data-show="locuteur" data-idle>Voir</button>{% elif vm.fileExists %}<button type="button" class="btn2" data-run="speakers" data-idle>Identifier</button>{% endif %}
+            <span class="chip tag" data-busy hidden>en cours</span>
+        </div>
+    </section>
+    {% endif %}
+</aside>
+{% endmacro %}
+
+{% block content %}
+{% set COLORS = ['#0f766e', '#7c3aed', '#b45309', '#2563eb', '#be185d', '#4d7c0f'] %}
+{% set VLABEL = {'transcription': 'Transcription', 'corrigee': 'Corrigée', 'locuteur': 'Par locuteur'} %}
+{% set PNAME = {'anthropic': 'Claude', 'openai': 'OpenAI'} %}
+<div class="wrap">
+    <div class="crumb"><a href="/history">Historique</a> / {{ t.original_filename }}</div>
+    <h1 class="h1" style="margin-top:6px">{{ t.original_filename | replace(r/\.[a-z0-9]{2,5}$/i, '') }}</h1>
+    <div class="sub" style="font-size:13px">{{ createdLabel }}{% if vm.durationLabel %} · {{ vm.durationLabel }}{% endif %} · {% if t.engine == 'api' %}OpenAI (payant){% elif t.engine == 'local' %}Sur ce Mac (gratuit){% else %}moteur non noté{% endif %}</div>
+    <p class="note info" id="archBanner" style="margin:12px 0 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"{% if not t.archived_at %} hidden{% endif %}>
+        <span>Archivée : elle n’apparaît plus dans « Toutes » ni dans Récentes. Rien n’est effacé.</span>
+        <button type="button" class="btn3" data-act="archive" style="padding:0">Désarchiver</button>
+    </p>
+
+{% if row.state == 'error' or row.state == 'interrupted' %}
+    <div class="fiche">
+        <section>
+            <div class="note {{ 'err' if row.state == 'error' else 'warn' }}" style="font-size:14px">
+                <b>{{ 'La transcription n’a pas pu se faire' if row.state == 'error' else 'Transcription interrompue' }}</b>
+                <p style="margin:6px 0 0">{{ (t.error_message if vm.fileExists else (t.error_message | replace(' Cliquez sur Réessayer.', ''))) or 'Le travail s’est arrêté avant la fin.' }}</p>
+                {% if vm.fileExists and (t.corrected_transcription or vm.report) %}<p style="margin:6px 0 0">Réessayer efface la version corrigée et le compte rendu, et garde les locuteurs.</p>{% endif %}
+                {% if not vm.fileExists %}<p style="margin:6px 0 0">La copie audio n’existe plus : déposez à nouveau le fichier d’origine depuis Transcrire.</p>{% endif %}
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+                {% if vm.fileExists %}
+                    <button type="button" class="btn" data-act="retry" data-engine="local">Réessayer sur ce Mac · gratuit</button>
+                    {% if openaiKey %}<button type="button" class="btn2" data-act="retry" data-engine="api">Réessayer avec OpenAI · {{ vm.fmt.retryApi }}</button>{% endif %}
+                {% else %}
+                    <a class="btn" href="/" style="text-decoration:none">Transcrire à nouveau</a>
+                {% endif %}
+                <button type="button" class="btn2 danger" data-act="delete">Supprimer</button>
+            </div>
+        </section>
+        {{ infoAside(true) }}
+    </div>
+
+{% elif row.state == 'run' or row.state == 'wait' %}
+    <div class="fiche">
+        <section class="pan">
+            <h2>Transcription en cours</h2>
+            <div class="bar ind" id="liveBar"><i style="width:35%"></i></div>
+            <div class="ql"><span id="liveMsg">{{ row.sub }}</span><span id="liveEta"></span></div>
+            <p class="note info" style="margin:12px 0 0">Vous pouvez fermer cette page : la transcription continue. Le texte s’affichera ici dès qu’il sera prêt.</p>
+        </section>
+        {{ infoAside(true) }}
+    </div>
+
+{% else %}
+    <div class="fiche">
+        <section>
+            <div class="tabs" role="tablist">
+                <button type="button" role="tab" class="tab" id="tab-texte" data-tab="texte" aria-selected="true" aria-controls="panel-texte">Texte</button>
+                <button type="button" role="tab" class="tab" id="tab-cr" data-tab="cr" aria-selected="false" aria-controls="panel-cr">Compte rendu{% if vm.report %} · prêt{% endif %}</button>
+            </div>
+
+            <div class="tools">
+                <span id="verSlot">
+                {% if vm.versions.length > 1 %}
+                    <span class="seg" role="group" aria-label="Version du texte">
+                        {% for v in vm.versions %}<button type="button" data-ver="{{ v }}" aria-pressed="false">{{ VLABEL[v] }}{% if v == 'corrigee' and vm.correction and not vm.correction.complete %} (incomplète){% endif %}</button>{% endfor %}
+                    </span>
+                {% else %}
+                    <span class="hint">Transcription · la version corrigée et la vue par locuteur apparaîtront si vous les demandez</span>
+                {% endif %}
+                </span>
+                <span style="display:flex;gap:6px">
+                    <button type="button" class="btn2" data-act="copy">Copier</button>
+                    <span class="menu-wrap">
+                        <button type="button" class="btn2" data-act="export" aria-haspopup="true" aria-expanded="false">Exporter ▾</button>
+                        <div class="menu" id="exportMenu" hidden></div>
+                    </span>
+                </span>
+            </div>
+
+            <div role="tabpanel" id="panel-texte" aria-labelledby="tab-texte">
+                <div data-version="transcription" hidden>
+                    <div class="txt" data-copy>{% for p in vm.paragraphs.transcription %}<p>{{ p }}</p>{% else %}<p class="hint">Aucun texte n’a été reconnu.</p>{% endfor %}</div>
+                    {% if vm.rawDiffers %}
+                    <details class="raw"><summary>Répétitions retirées automatiquement · voir la sortie brute</summary><pre>{{ t.raw_transcription }}</pre></details>
+                    {% endif %}
+                </div>
+                {% if t.corrected_transcription %}
+                <div data-version="corrigee" hidden>
+                    {% if vm.correction and not vm.correction.complete %}
+                    <div class="note warn" style="margin-bottom:14px">
+                        <b>Corrigée incomplète</b>
+                        {% if vm.correction.legacy %}
+                        Cette ancienne version corrigée s’arrête avant la fin (environ {{ vm.correction.percent }} % de la longueur du texte). Le texte complet est dans « Transcription ».
+                        {% else %}
+                        {{ vm.correction.partsDone }} parties sur {{ vm.correction.parts }} ont été corrigées. La suite, signalée dans le texte, est la transcription d’origine non corrigée.
+                        {% endif %}
+                        <div style="margin-top:8px"><button type="button" class="btn2" data-run="correct">Corriger à nouveau · {{ vm.fmt.correct }}</button></div>
+                    </div>
+                    {% endif %}
+                    <div class="txt" data-copy>
+                        {% for p in vm.paragraphs.corrigee %}<p>{{ p }}</p>{% endfor %}
+                        {% if vm.paragraphs.corrigeeRest.length %}
+                            <p class="hint" style="font-size:13px;border-top:1px dashed var(--line2);padding-top:10px">[Suite non corrigée : transcription d’origine]</p>
+                            {% for p in vm.paragraphs.corrigeeRest %}<p>{{ p }}</p>{% endfor %}
+                        {% elif vm.correction and not vm.correction.complete %}
+                            <p class="hint" style="font-size:13px;border-top:1px dashed var(--line2);padding-top:10px">[Fin de la version corrigée : la suite du texte n’a pas été corrigée, voir la transcription]</p>
+                        {% endif %}
+                    </div>
+                    <p class="hint">Corrigée par {{ (PNAME[vm.correction.provider] or 'l’IA') if (vm.correction and vm.correction.provider) else 'l’IA' }}. <button type="button" class="btn3" data-run="correct" style="font-size:12px">Corriger à nouveau · {{ vm.fmt.correct }}</button></p>
+                </div>
+                {% endif %}
+                {% if vm.speakers %}
+                <div data-version="locuteur" hidden>
+                    <div class="note info" style="margin-bottom:10px">Texte issu de l’analyse des voix : il peut différer légèrement de la transcription.</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px" id="spkChips">
+                        {% for l in vm.speakers.labels %}<span class="spk"><span class="dot" style="background:{{ COLORS[loop.index0 % 6] }}"></span>{{ vm.speakers.names[l] or ('Locuteur ' + l) }}</span>{% endfor %}
+                        <button type="button" class="btn3" data-act="rename">Renommer</button>
+                    </div>
+                    <form id="nameForm" hidden>
+                        <div class="namegrid">
+                            {% for l in vm.speakers.labels %}
+                            <label for="spk-{{ l }}"><span class="dot" style="background:{{ COLORS[loop.index0 % 6] }};margin-right:6px"></span>Locuteur {{ l }}</label>
+                            <input class="f" id="spk-{{ l }}" name="{{ l }}" value="{{ vm.speakers.names[l] or '' }}" placeholder="Nom" maxlength="80">
+                            {% endfor %}
+                        </div>
+                        <button type="submit" class="btn2">Enregistrer les noms</button> <button type="button" class="btn3" data-act="rename-cancel">Annuler</button>
+                    </form>
+                    <div class="pan" style="padding:4px 16px" data-copy-turns>
+                        {% for x in vm.speakers.turns %}
+                        {% set idx = vm.speakers.labels.indexOf(x.speaker) %}
+                        <div class="turn"><time>{{ x.clock }}</time><div><b style="color:{{ COLORS[(idx if idx >= 0 else 0) % 6] }}">{{ vm.speakers.names[x.speaker] or ('Locuteur ' + x.speaker) }}</b><div>{{ x.text }}</div></div></div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div role="tabpanel" id="panel-cr" aria-labelledby="tab-cr" hidden>
+                <div id="crBusy" class="pan" style="max-width:640px" hidden>
+                    <h2>Rédaction en cours…</h2>
+                    <div class="bar ind"><i style="width:35%"></i></div>
+                    <p class="ql"><span>{{ vm.providerName }} lit {{ vm.durationLabel or 'la transcription' }}</span><span>vous pouvez quitter la page</span></p>
+                </div>
+                {% if vm.report %}
+                <article class="pan doc" style="max-width:720px;padding:20px 24px" id="crDoc">
+                    {% if vm.report.metaLine %}<div class="hint" style="margin-bottom:6px">{{ vm.report.metaLine }}</div>{% endif %}
+                    <div data-copy>{{ vm.report.html | safe }}</div>
+                </article>
+                {% if vm.report.olderHtml %}
+                <details class="raw" style="margin-top:12px;max-width:720px"><summary>Voir aussi l’ancienne synthèse</summary><div class="pan doc" style="margin-top:8px">{{ vm.report.olderHtml | safe }}</div></details>
+                {% endif %}
+                <p class="hint" style="margin-top:10px">{% if vm.report.kind != 'report' %}Ce contenu vient de l’ancienne version de l’app. {% endif %}<button type="button" class="btn3" data-run="report" style="font-size:12px">Rédiger {{ 'à nouveau' if vm.report.kind == 'report' else 'un compte rendu' }} · {{ vm.fmt.report }}</button></p>
+                {% else %}
+                <div class="pan" style="max-width:640px" id="crEmpty">
+                    <h2>Pas encore de compte rendu</h2>
+                    <p class="sub" style="margin:0 0 12px">Un document qui reprend l’essentiel : en bref, points clés, décisions, actions, détail par sujet. Rédigé à partir de {{ 'la version corrigée' if (vm.correction and vm.correction.complete) else 'la transcription' }}.</p>
+                    <button type="button" class="btn" data-run="report">Rédiger le compte rendu · {{ vm.fmt.report }}</button>
+                    <span class="hint" style="margin-left:10px">{{ vm.providerName }} · payant</span>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {{ infoAside(false) }}
+    </div>
+{% endif %}
+</div>
+<script id="boot" type="application/json">{{ boot | dump | replace('<', '\\u003c') | safe }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/js/fiche.js"></script>{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.njk" %}
+{% block content %}
+<div class="wrap">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+        <h1 class="h1">Historique</h1>
+        <input class="f" id="q" type="search" placeholder="Rechercher dans les noms et le texte" aria-label="Rechercher dans les noms et le texte" style="width:320px;max-width:100%">
+    </div>
+    <div class="tabbar">
+        <div class="tabs" role="tablist" aria-label="Filtrer">
+            <button type="button" role="tab" class="tab" data-filter="all" aria-selected="true">Toutes <b data-count="all">{{ counts.all }}</b></button>
+            <button type="button" role="tab" class="tab" data-filter="run" aria-selected="false">En cours <b data-count="run">{{ counts.run }}</b></button>
+            <button type="button" role="tab" class="tab" data-filter="redo" aria-selected="false">À reprendre <b data-count="redo">{{ counts.redo }}</b></button>
+            <button type="button" role="tab" class="tab" data-filter="paid" aria-selected="false">Payées (OpenAI) <b data-count="paid">{{ counts.paid }}</b></button>
+            <button type="button" role="tab" class="tab" data-filter="arch" aria-selected="false">Archivées <b data-count="arch">{{ counts.arch }}</b></button>
+        </div>
+        <button type="button" class="selall" id="selAll" hidden><span class="cb" aria-hidden="true"></span><span id="selAllText">Tout sélectionner</span></button>
+    </div>
+    <p class="note info" id="archNote" style="margin:14px 0 0" hidden>Rangées ici : texte, compte rendu et copie audio sont gardés. Elles n’apparaissent plus dans « Toutes » ni dans Récentes ; la recherche les trouve.</p>
+    <div id="list" aria-live="polite">{% set q = null %}{% include "partials/history-groups.njk" %}</div>
+    <p class="empty" id="filterEmpty" hidden>Rien dans cette catégorie.</p>
+</div>
+<div class="abar" id="abar" role="region" aria-label="Actions sur la sélection" hidden>
+    <b id="abarText" aria-live="polite"></b><span style="flex:1"></span>
+    <button type="button" class="btn2" id="abarArch">Archiver</button>
+    <button type="button" class="btn2 danger" id="abarDel">Supprimer…</button>
+    <button type="button" class="btn3" id="abarNone">Désélectionner</button>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/history.js"></script>{% endblock %}

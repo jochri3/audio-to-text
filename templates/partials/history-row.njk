@@ -1,0 +1,15 @@
+{#- Une ligne de l'historique (look Atelier). Rendue par la page, par « Récentes » et par GET /history/rows
+    (mise à jour sur place, recherche) : une seule définition. Attend `r` = viewModel.historyRow(t) ;
+    `plain` (Récentes) : sans case à cocher. -#}
+<div class="hrow{{ '' if plain else ' ck' }}{{ ' filtered-out' if r.archived and not q }}" data-id="{{ r.id }}" data-state="{{ r.state }}" data-paid="{{ 'yes' if r.paid else 'no' }}" data-archived="{{ 'yes' if r.archived else 'no' }}" data-bytes="{{ r.bytes }}">
+    {%- if not plain %}
+    <button type="button" class="cb" role="checkbox" aria-checked="false" aria-label="Sélectionner {{ r.name }}"{% if r.busy %} disabled title="En cours : ne peut pas être sélectionnée"{% endif %}></button>
+    {%- endif %}
+    <a class="hlink" href="/view/{{ r.id }}">
+        <span class="dot s-{{ r.state }}" aria-hidden="true"></span>
+        <span><span class="t ell">{{ r.name }}</span><small class="ell sub">{% if r.archived %}<span class="chip neutral arch-chip">Archivée</span> {% endif %}{{ r.sub }}</small></span>
+        <span class="c">{{ r.duration }}</span>
+        <span class="c">{{ r.engine }}</span>
+        <span class="d">{{ r.date }}</span>
+    </a>
+</div>

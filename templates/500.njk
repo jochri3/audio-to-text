@@ -1,0 +1,13 @@
+{% extends "base.njk" %}
+{% block content %}
+<div class="wrap">
+    <div class="pan empty" style="max-width:560px;margin-top:40px">
+        <b>Quelque chose s’est mal passé</b>
+        <p>{{ message or "Le serveur a rencontré une erreur. Vos transcriptions ne sont pas touchées." }}</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+            <button class="btn" type="button" onclick="location.reload()">Réessayer</button>
+            <a class="btn2" href="/history">Voir l’historique</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

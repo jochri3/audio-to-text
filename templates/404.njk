@@ -1,0 +1,13 @@
+{% extends "base.njk" %}
+{% block content %}
+<div class="wrap">
+    <div class="pan empty" style="max-width:560px;margin-top:40px">
+        <b>Cette page n’existe pas</b>
+        <p>{{ message or "La transcription a peut-être été supprimée, ou l’adresse est incomplète." }}</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+            <a class="btn" href="/history" style="text-decoration:none">Voir l’historique</a>
+            <a class="btn2" href="/">Transcrire un fichier</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

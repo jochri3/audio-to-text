@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title or 'Audio-to-Text' }}</title>
+    <link href="/static/css/atelier.css" rel="stylesheet">
+</head>
+<body>
+<div class="shell">
+    <nav class="side" aria-label="Navigation principale">
+        <a class="logo" href="/">
+            <i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg></i>
+            Audio-to-Text
+        </a>
+        <a class="nav" href="/" {% if page == 'transcrire' %}aria-current="page"{% endif %}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Transcrire</a>
+        <a class="nav" href="/history" {% if page == 'historique' or page == 'fiche' %}aria-current="page"{% endif %}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Historique<em>{{ totalCount }}</em></a>
+        <a class="nav" href="/reglages" {% if page == 'reglages' %}aria-current="page"{% endif %}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Réglages</a>
+        <div class="side-foot">
+            <div class="paid" id="paidPill" hidden role="status"><b>Travail payant en cours</b><span id="paidText"></span></div>
+            <div class="eng"><b>Sur ce Mac par défaut</b>Gratuit. Le payant se choisit à chaque envoi, avec son prix.</div>
+        </div>
+    </nav>
+    <main class="main" id="main">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

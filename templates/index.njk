@@ -1,0 +1,41 @@
+{% extends "base.njk" %}
+{% block content %}
+<div class="wrap">
+    <h1 class="h1">Transcrire</h1>
+    <p class="sub">Déposez des enregistrements : ils passent dans la file et se transcrivent un par un.</p>
+
+    <div class="row">
+        <section class="pan" style="flex:3 1 420px" id="pickPanel" aria-live="polite">
+            {#- Zone de dépôt : tout le cadre est cliquable (label du champ fichier) -#}
+            <label class="drop" id="drop" for="fileInput">
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.7" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                <b>Glissez vos fichiers ici, ou cliquez pour choisir</b>
+                <span style="color:var(--soft)">Audio ou vidéo, jusqu’à {{ (boot.maxBytes / 1024 / 1024 / 1024) | round }} Go · plusieurs à la fois</span>
+                <input class="vh" type="file" id="fileInput" multiple
+                       accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4a,.aac,.flac,.ogg,.opus,.webm,.mp4,.mov,.avi">
+            </label>
+            <div id="batch" hidden></div>
+        </section>
+
+        <section class="pan" style="flex:2 1 300px" aria-labelledby="queueTitle">
+            <h2 id="queueTitle">File d’attente</h2>
+            <div id="queue"><p style="color:var(--soft);margin:6px 0">Rien en cours.</p></div>
+            <p class="note info" id="queueNote" style="margin:10px 0 0" hidden></p>
+        </section>
+    </div>
+
+    <section class="pan" style="margin-top:20px;padding:6px 0">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 18px">
+            <h2 style="margin:0">Récentes</h2>
+            <a class="btn3" href="/history">Voir l’historique</a>
+        </div>
+        {% if recent.length %}
+            {% set plain = true %}<div class="recent">{% for r in recent %}{% include "partials/history-row.njk" %}{% endfor %}</div>
+        {% else %}
+            <p class="empty" style="padding:18px">Vos transcriptions apparaîtront ici.</p>
+        {% endif %}
+    </section>
+</div>
+<script id="boot" type="application/json">{{ boot | dump | safe }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/js/transcrire.js"></script>{% endblock %}

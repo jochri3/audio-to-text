@@ -1,0 +1,55 @@
+{% extends "base.njk" %}
+{% block content %}
+<div class="wrap">
+    <h1 class="h1">Réglages</h1>
+    <p class="sub">À régler une fois. Le choix gratuit ou payant, lui, se fait à chaque envoi.</p>
+    <div class="grid2">
+        <section class="pan" aria-labelledby="h-local">
+            <h2 id="h-local">Transcription sur ce Mac</h2>
+            <div class="kv"><span>Moteur</span><span>{% if localReady %}<span class="chip free">prêt</span>{% else %}<span class="chip cost">indisponible</span>{% endif %}</span></div>
+            {% if not localReady %}<p class="note err" style="margin:6px 0">{{ localError }}</p>{% endif %}
+            <div class="kv"><span>Vitesse mesurée</span><span>{{ speedLocal or 'pas encore mesurée' }}</span></div>
+            <label class="kv" style="align-items:center;margin-top:6px"><span>Modèle</span>
+                <select class="f" id="localModel" style="max-width:240px">
+                    {% for m in localModels %}<option value="{{ m.id }}" {% if m.id == settings.model %}selected{% endif %}>{{ m.name }}{% if m.recommended %} (recommandé){% endif %}</option>{% endfor %}
+                </select>
+            </label>
+            <p class="hint">Gratuit, rien ne quitte l’ordinateur.</p>
+        </section>
+
+        <section class="pan" aria-labelledby="h-api">
+            <h2 id="h-api">Transcription avec OpenAI</h2>
+            <p class="hint" style="margin:0">Utilisée seulement quand vous la choisissez à l’envoi d’un fichier.</p>
+            {% for m in apiModels %}
+            <label class="opt"><input type="radio" name="apiModel" value="{{ m.id }}" {% if m.id == settings.apiModel %}checked{% endif %}>
+                <span><b>{{ m.name }}</b>{% if m.recommended %} <span class="chip tag">recommandé</span>{% endif %}<small>{{ m.description }} · {{ (m.perHour + ' l’heure') if m.perHour else 'payant, montant non estimé' }}</small></span></label>
+            {% endfor %}
+            <p class="hint">Prix relevés le {{ pricingDate }}.</p>
+        </section>
+
+        <section class="pan" aria-labelledby="h-ia">
+            <h2 id="h-ia">Correction, compte rendu, locuteurs</h2>
+            <p class="hint" style="margin:0">L’IA utilisée quand vous cliquez sur une action « Avec l’IA », toujours avec son prix.</p>
+            <label class="opt"><input type="radio" name="provider" value="anthropic" {% if provider == 'anthropic' %}checked{% endif %} {% if not keys.anthropic %}disabled{% endif %}>
+                <span><b>Claude</b><small>{% if keys.anthropic %}Anthropic · payant{% else %}clé Anthropic absente{% endif %}</small></span></label>
+            <label class="opt"><input type="radio" name="provider" value="openai" {% if provider == 'openai' %}checked{% endif %} {% if not keys.openai %}disabled{% endif %}>
+                <span><b>OpenAI</b><small>{% if keys.openai %}GPT-4o · payant{% else %}clé OpenAI absente{% endif %}</small></span></label>
+            <p class="hint">L’analyse des voix (Locuteurs) passe toujours par OpenAI.</p>
+        </section>
+
+        <section class="pan" aria-labelledby="h-keys">
+            <h2 id="h-keys">Clés d’accès</h2>
+            <div class="kv"><span>OpenAI</span><span>{% if keys.openai %}<span class="chip free">présente</span>{% else %}<span class="chip neutral">absente</span>{% endif %}</span></div>
+            <div class="kv"><span>Anthropic (Claude)</span><span>{% if keys.anthropic %}<span class="chip free">présente</span>{% else %}<span class="chip neutral">absente</span>{% endif %}</span></div>
+            <p class="hint">Les clés se règlent dans le fichier .env du projet ; elles ne sont jamais affichées.</p>
+        </section>
+
+        <section class="pan" aria-labelledby="h-store">
+            <h2 id="h-store">Stockage</h2>
+            <div class="kv"><span>Copies audio gardées par l’app</span><span>{{ storage.label }} · {{ storage.files }} fichier{{ 's' if storage.files > 1 }}</span></div>
+            <p class="hint">Ces copies servent à Réessayer et à identifier les locuteurs. Elles partent quand vous supprimez une transcription. Vos fichiers d’origine ne sont jamais touchés.</p>
+        </section>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/reglages.js"></script>{% endblock %}
