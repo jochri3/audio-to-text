@@ -113,3 +113,7 @@ data/transcriptions.db     base SQLite, créée au premier lancement (hors git)
 models/                    modèle whisper.cpp (hors git)
 tests/                     tests Jest
 ```
+
+## Licence
+
+MIT, voir [LICENSE](LICENSE).
