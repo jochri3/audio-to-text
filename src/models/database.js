@@ -40,50 +40,7 @@ class Database {
     }
 
     createTables() {
-        // Create tables in order due to foreign key dependencies
         this.db.serialize(() => {
-            // Create contexts table first
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS contexts (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT NOT NULL,
-                    description TEXT,
-                    text_content TEXT,
-                    usage_count INTEGER DEFAULT 0,
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-                )
-            `, (err) => {
-                if (err) {
-                    console.error('Error creating contexts table:', err.message);
-                } else {
-                    console.log('Contexts table ready');
-                }
-            });
-
-            // Create context_documents table
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS context_documents (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    context_id INTEGER NOT NULL,
-                    filename TEXT NOT NULL,
-                    original_filename TEXT NOT NULL,
-                    file_path TEXT NOT NULL,
-                    file_type TEXT NOT NULL,
-                    file_size INTEGER,
-                    extracted_text TEXT,
-                    extraction_status TEXT DEFAULT 'pending',
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (context_id) REFERENCES contexts(id) ON DELETE CASCADE
-                )
-            `, (err) => {
-                if (err) {
-                    console.error('Error creating context_documents table:', err.message);
-                } else {
-                    console.log('Context documents table ready');
-                }
-            });
-
             // Check if transcriptions table exists and needs migration
             this.db.get("SELECT name FROM sqlite_master WHERE type='table' AND name='transcriptions'", (err, row) => {
                 if (err) {
@@ -127,8 +84,7 @@ class Database {
                 context_id INTEGER,
                 custom_context_text TEXT,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (context_id) REFERENCES contexts(id)
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )
         `, (err) => {
             if (err) {
@@ -380,14 +336,6 @@ class Database {
         });
     }
 
-    // Get all transcriptions
-    getAllTranscriptions() {
-        return this.runQuery('all', `
-            SELECT * FROM transcriptions 
-            ORDER BY created_at DESC
-        `).then(rows => withResolvedPath(rows));
-    }
-
     // Get transcription by ID
     getTranscriptionById(id) {
         return new Promise((resolve, reject) => {
@@ -404,24 +352,6 @@ class Database {
         });
     }
 
-    // Search transcriptions
-    searchTranscriptions(query) {
-        return new Promise((resolve, reject) => {
-            this.db.all(`
-                SELECT * FROM transcriptions 
-                WHERE transcription LIKE ? OR organized_content LIKE ? OR original_filename LIKE ?
-                ORDER BY created_at DESC
-            `, [`%${query}%`, `%${query}%`, `%${query}%`], (err, rows) => {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve(withResolvedPath(rows));
-                }
-            });
-        });
-    }
-
-    // Delete transcription
     /** Archive (true) ou désarchive (false) des transcriptions. @returns {Promise<number>} lignes changées */
     async setArchived(ids, archived) {
         if (!ids.length) return 0;
@@ -442,222 +372,6 @@ class Database {
     deleteTranscription(id) {
         return new Promise((resolve, reject) => {
             this.db.run(`DELETE FROM transcriptions WHERE id = ?`, [id], function (err) {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve({ changes: this.changes });
-                }
-            });
-        });
-    }
-
-    // Context management methods
-
-    // Insert new context
-    insertContext(data) {
-        return new Promise((resolve, reject) => {
-            const stmt = `
-                INSERT INTO contexts 
-                (name, description, text_content)
-                VALUES (?, ?, ?)
-            `;
-
-            this.db.run(stmt, [
-                data.name,
-                data.description || null,
-                data.text_content || null
-            ], function (err) {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve({ id: this.lastID });
-                }
-            });
-        });
-    }
-
-    // Get all contexts
-    getAllContexts() {
-        return new Promise((resolve, reject) => {
-            this.db.all(`
-                SELECT c.*, COUNT(cd.id) as document_count
-                FROM contexts c
-                LEFT JOIN context_documents cd ON c.id = cd.context_id
-                GROUP BY c.id
-                ORDER BY c.updated_at DESC
-            `, (err, rows) => {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve(rows);
-                }
-            });
-        });
-    }
-
-    // Get context by ID with documents
-    getContextById(id) {
-        return new Promise((resolve, reject) => {
-            this.db.get(`
-                SELECT * FROM contexts WHERE id = ?
-            `, [id], (err, context) => {
-                if (err) {
-                    reject(err);
-                } else if (!context) {
-                    resolve(null);
-                } else {
-                    // Get associated documents
-                    this.db.all(`
-                        SELECT * FROM context_documents WHERE context_id = ?
-                    `, [id], (err, documents) => {
-                        if (err) {
-                            reject(err);
-                        } else {
-                            context.documents = documents;
-                            resolve(context);
-                        }
-                    });
-                }
-            });
-        });
-    }
-
-    // Update context
-    updateContext(id, data) {
-        return new Promise((resolve, reject) => {
-            const fields = [];
-            const values = [];
-
-            Object.keys(data).forEach(key => {
-                if (data[key] !== undefined) {
-                    fields.push(`${key} = ?`);
-                    values.push(data[key]);
-                }
-            });
-
-            fields.push('updated_at = CURRENT_TIMESTAMP');
-            values.push(id);
-
-            const stmt = `UPDATE contexts SET ${fields.join(', ')} WHERE id = ?`;
-
-            this.db.run(stmt, values, function (err) {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve({ changes: this.changes });
-                }
-            });
-        });
-    }
-
-    // Delete context
-    deleteContext(id) {
-        return new Promise((resolve, reject) => {
-            this.db.run(`DELETE FROM contexts WHERE id = ?`, [id], function (err) {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve({ changes: this.changes });
-                }
-            });
-        });
-    }
-
-    // Increment context usage count
-    incrementContextUsage(id) {
-        return new Promise((resolve, reject) => {
-            this.db.run(`
-                UPDATE contexts 
-                SET usage_count = usage_count + 1, updated_at = CURRENT_TIMESTAMP 
-                WHERE id = ?
-            `, [id], function (err) {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve({ changes: this.changes });
-                }
-            });
-        });
-    }
-
-    // Context document methods
-
-    // Insert context document
-    insertContextDocument(data) {
-        return new Promise((resolve, reject) => {
-            const stmt = `
-                INSERT INTO context_documents 
-                (context_id, filename, original_filename, file_path, file_type, file_size, extracted_text, extraction_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            `;
-
-            this.db.run(stmt, [
-                data.context_id,
-                data.filename,
-                data.original_filename,
-                data.file_path,
-                data.file_type,
-                data.file_size,
-                data.extracted_text || null,
-                data.extraction_status || 'pending'
-            ], function (err) {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve({ id: this.lastID });
-                }
-            });
-        });
-    }
-
-    // Update context document
-    updateContextDocument(id, data) {
-        return new Promise((resolve, reject) => {
-            const fields = [];
-            const values = [];
-
-            Object.keys(data).forEach(key => {
-                if (data[key] !== undefined) {
-                    fields.push(`${key} = ?`);
-                    values.push(data[key]);
-                }
-            });
-
-            values.push(id);
-
-            const stmt = `UPDATE context_documents SET ${fields.join(', ')} WHERE id = ?`;
-
-            this.db.run(stmt, values, function (err) {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve({ changes: this.changes });
-                }
-            });
-        });
-    }
-
-    // Get context documents by context ID
-    getContextDocuments(contextId) {
-        return new Promise((resolve, reject) => {
-            this.db.all(`
-                SELECT * FROM context_documents 
-                WHERE context_id = ?
-                ORDER BY created_at ASC
-            `, [contextId], (err, rows) => {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve(rows);
-                }
-            });
-        });
-    }
-
-    // Delete context document
-    deleteContextDocument(id) {
-        return new Promise((resolve, reject) => {
-            this.db.run(`DELETE FROM context_documents WHERE id = ?`, [id], function (err) {
                 if (err) {
                     reject(err);
                 } else {
@@ -737,40 +451,6 @@ class Database {
                         }
                     }
                 );
-            });
-        });
-    }
-
-    /**
-     * Get all settings
-     * @returns {Promise<Object>} - Object with key-value pairs
-     */
-    getAllSettings() {
-        return new Promise((resolve, reject) => {
-            // First ensure the settings table exists
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS settings (
-                    key TEXT PRIMARY KEY,
-                    value TEXT,
-                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-                )
-            `, (err) => {
-                if (err) {
-                    reject(err);
-                    return;
-                }
-
-                this.db.all('SELECT key, value FROM settings', (err, rows) => {
-                    if (err) {
-                        reject(err);
-                    } else {
-                        const settings = {};
-                        rows.forEach(row => {
-                            settings[row.key] = row.value;
-                        });
-                        resolve(settings);
-                    }
-                });
             });
         });
     }

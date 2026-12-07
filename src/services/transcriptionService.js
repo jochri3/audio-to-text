@@ -17,7 +17,6 @@ const LARGE_SOURCE_BYTES = parseInt(process.env.LARGE_SOURCE_MB || '200', 10) * 
 
 class TranscriptionService {
     constructor() {
-        this.activeTranscriptions = new Map();
         this.openaiService = null; // Lazy initialization for organization
         // Uploads no longer all start at once: FIFO with a limit that depends on the engine (see concurrencyLimit)
         this.enqueueChain = Promise.resolve();
@@ -252,18 +251,6 @@ class TranscriptionService {
             keyPoints: keyPoints.length > 0 ? keyPoints.slice(0, 8) : ['Points clés extraits du résumé'],
             actionItems: actionItems.length > 0 ? actionItems : ['Aucune action spécifique identifiée']
         };
-    }
-
-    getTranscriptionProgress(transcriptionId) {
-        const job = jobRegistry.get(transcriptionId);
-        if (job) return job;
-        // First check whisperProvider for local Whisper progress
-        const whisperProgress = whisperProvider.getProgress(transcriptionId.toString());
-        if (whisperProgress) {
-            return whisperProgress;
-        }
-        // Fall back to internal tracking
-        return this.activeTranscriptions.get(transcriptionId) || { stage: 'unknown', percent: 0, message: '' };
     }
 }
 

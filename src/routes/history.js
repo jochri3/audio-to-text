@@ -52,30 +52,6 @@ function parseIds(body) {
 }
 const TOO_MANY = `Pas plus de ${MAX_IDS} transcriptions à la fois.`;
 
-// Get all transcriptions
-router.get('/', async (req, res) => {
-    try {
-        const transcriptions = await database.getAllTranscriptions();
-        res.json({ success: true, transcriptions });
-    } catch (error) {
-        console.error('History error:', error);
-        res.status(500).json({ success: false, error: 'Failed to get history' });
-    }
-});
-
-// Search transcriptions
-router.get('/search', async (req, res) => {
-    try {
-        const query = req.query.q;
-        if (!query) return res.status(400).json({ success: false, error: 'Search query required' });
-        const transcriptions = await database.searchTranscriptions(query);
-        res.json({ success: true, transcriptions });
-    } catch (error) {
-        console.error('Search error:', error);
-        res.status(500).json({ success: false, error: 'Search failed' });
-    }
-});
-
 // Archiver ou désarchiver plusieurs transcriptions : { ids, archived }
 router.post('/archive', async (req, res) => {
     try {

@@ -4,59 +4,6 @@ const transcriptionService = require('../services/transcriptionService');
 
 const router = express.Router();
 
-// Get transcription status
-router.get('/status/:id', async (req, res) => {
-    try {
-        const transcription = await database.getTranscriptionById(req.params.id);
-
-        if (!transcription) {
-            return res.status(404).json({
-                success: false,
-                error: 'Transcription not found'
-            });
-        }
-
-        res.json({
-            success: true,
-            transcription,
-            progress: transcriptionService.getTranscriptionProgress(req.params.id)
-        });
-
-    } catch (error) {
-        console.error('Transcription status error:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to get transcription status'
-        });
-    }
-});
-
-// Get transcription details
-router.get('/:id', async (req, res) => {
-    try {
-        const transcription = await database.getTranscriptionById(req.params.id);
-
-        if (!transcription) {
-            return res.status(404).json({
-                success: false,
-                error: 'Transcription not found'
-            });
-        }
-
-        res.json({
-            success: true,
-            transcription
-        });
-
-    } catch (error) {
-        console.error('Get transcription error:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to get transcription'
-        });
-    }
-});
-
 // ---------------------------------------------------------------------------------------------------------------
 // Refonte B (2026-12-06). Règles communes aux actions payantes (Corriger, Rédiger le compte rendu, Identifier
 // les locuteurs) :

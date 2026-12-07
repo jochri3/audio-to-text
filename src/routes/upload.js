@@ -122,30 +122,5 @@ router.post('/', upload.single('audioFile'), async (req, res) => {
     }
 });
 
-// Get upload status
-router.get('/status/:id', async (req, res) => {
-    try {
-        const transcription = await database.getTranscriptionById(req.params.id);
-        
-        if (!transcription) {
-            return res.status(404).json({
-                success: false,
-                error: 'Transcription not found'
-            });
-        }
-
-        res.json({
-            success: true,
-            transcription
-        });
-    } catch (error) {
-        console.error('Status check error:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to check status'
-        });
-    }
-});
-
 module.exports = router;
 module.exports.fileFilter = fileFilter; // exposed for tests

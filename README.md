@@ -4,7 +4,7 @@ Application web locale qui transcrit des enregistrements audio et vidéo, puis a
 compte rendu, locuteurs). La transcription se fait **sur ce Mac, gratuitement** par défaut ; OpenAI (payant) se
 choisit à chaque envoi, avec son prix affiché.
 
-## Les trois pages
+## Les quatre pages
 
 - **Transcrire** : glisser un ou plusieurs fichiers (ou cliquer sur la zone). L'app lit leur durée, propose
   « Sur ce Mac » (gratuit, présélectionné) ou « OpenAI » (prix du lot affiché), puis les met en file d'attente.
@@ -43,7 +43,18 @@ pnpm dev                  # http://localhost:9000 (ou le port affiché, plage 90
 pnpm test
 ```
 
-Prérequis : Node.js 18+, pnpm, FFmpeg.
+Prérequis : Node.js 18+ et pnpm. FFmpeg est fourni par les dépendances du projet.
+
+### Pour un nouveau développeur
+
+- **Rien de personnel dans git** : ni la base, ni les enregistrements, ni les modèles. Au premier lancement, l'app crée
+  une base vide dans `data/` et le dossier des copies audio `src/public/uploads/`.
+- **Ses propres clés** dans `.env` (jamais commité). Sans clé, la transcription sur ce Mac fonctionne ; Réglages
+  indique les clés présentes ou absentes.
+- **Pour transcrire sur ce Mac** : installer whisper.cpp et le modèle (section suivante). Sans eux, seul OpenAI est
+  possible.
+- **Essais** : sur ce Mac et avec des extraits courts ; les services payants seulement en connaissance de cause.
+- `pnpm test` doit rester vert avant tout envoi.
 
 ## Transcription sur ce Mac (gratuite)
 
@@ -52,7 +63,7 @@ comprises.
 
 ```bash
 brew install whisper-cpp
-curl -L -o models/ggml-large-v3-turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin   # 1,6 Go, une fois
+curl -L --create-dirs -o models/ggml-large-v3-turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin   # 1,6 Go, une fois
 ```
 
 - La piste audio est extraite, découpée aux silences toutes les 10 minutes environ, puis transcrite morceau par
@@ -60,7 +71,8 @@ curl -L -o models/ggml-large-v3-turbo.bin https://huggingface.co/ggerganov/whisp
 - Après une transcription réussie, la copie d'une vidéo ou d'un gros fichier dans `src/public/uploads/` est remplacée
   par un MP3 compact (≈ 21 Mo par heure). Le fichier d'origine n'est jamais modifié (`KEEP_ORIGINAL_UPLOADS=true`
   pour garder la copie complète).
-- Les autres modèles locaux (tiny à large-v3) passent par openai-whisper en Python, sur le processeur.
+- Les autres modèles locaux (tiny à large-v3) passent par openai-whisper en Python, sur le processeur
+  (`pip install -r requirements.txt`).
 
 ## Services payants
 
@@ -93,8 +105,11 @@ src/routes/                API (envoi, transcription et actions IA, historique, 
 src/services/              moteurs de transcription, file d'attente, actions IA
 src/config/                prix, consignes données à l'IA
 src/utils/viewModel.js     ce que les pages affichent (groupes, paragraphes, prix)
-src/public/                styles (atelier.css) et scripts des pages
+src/utils/filePaths.js     copies audio : retrouver, mesurer, n'effacer que celles du dossier des envois
+src/public/                styles (atelier.css) et scripts des pages ; uploads/ = copies audio (hors git)
+src/scripts/               moteur Python (openai-whisper)
 templates/                 pages Nunjucks
-data/transcriptions.db     base SQLite
+data/transcriptions.db     base SQLite, créée au premier lancement (hors git)
+models/                    modèle whisper.cpp (hors git)
 tests/                     tests Jest
 ```

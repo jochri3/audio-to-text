@@ -7,7 +7,7 @@ describe('Database', () => {
 
     it('should have all required methods', () => {
         expect(typeof database.insertTranscription).toBe('function');
-        expect(typeof database.getAllTranscriptions).toBe('function');
+        expect(typeof database.listTranscriptions).toBe('function');
         expect(typeof database.getTranscriptionById).toBe('function');
         expect(typeof database.updateTranscription).toBe('function');
     });
